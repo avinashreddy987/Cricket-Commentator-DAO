@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cricket DAO Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.7.0/ethers.umd.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --danger-gradient: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            --admin-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --dark-bg: #0f0c29;
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-primary: #1a1a2e;
+            --text-secondary: #6c757d;
+            --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.12);
+            --shadow-lg: 0 15px 50px rgba(0, 0, 0, 0.2);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--dark-bg);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(102, 126, 234, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(118, 75, 162, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(250, 112, 154, 0.15) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(79, 172, 254, 0.15) 0px, transparent 50%);
+            min-height: 100vh;
+            padding: 40px 20px;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .header h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 15px;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        .wallet-section {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow-lg);
+            animation: fadeInUp 0.8s ease-out 0.2s both;
+        }
+
+        .wallet-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 15px 25px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-radius: 12px;
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #dc3545;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #28a745;
+        }
+        
+        .status-dot.counter {
+            background: #f093fb; 
+        }
+
+        .status-text {
+            font-weight: 500;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        .status-address {
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            word-break: break-all;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 35px;
+            border-radius: 20px;
+            box-shadow: var(--shadow-md);
+            margin-bottom: 30px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.8s ease-out both;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--primary-gradient);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .card:nth-child(1) { animation-delay: 0.3s; }
+        .card:nth-child(2) { animation-delay: 0.4s; }
+        .card:nth-child(3) { animation-delay: 0.5s; }
+        .card:nth-child(4) { animation-delay: 0.6s; }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid rgba(102, 126, 234, 0.1);
+        }
+
+        .card-icon {
+            font-size: 2rem;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            background: var(--primary-gradient);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .card h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            flex: 1;
+        }
+
+        .admin-zone {
+            border-left: 4px solid;
+            border-image: var(--admin-gradient) 1;
+        }
+
+        .admin-zone .card-icon {
+            background: var(--admin-gradient);
+        }
+
+        .user-zone {
+            border-left: 4px solid;
+            border-image: var(--success-gradient) 1;
+        }
+
+        .user-zone .card-icon {
+            background: var(--success-gradient);
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            letter-spacing: 0.3px;
+        }
+        
+        .helper-text {
+            font-size: 0.8rem;
+            color: #667eea;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+        
+        /* Recommendation Box for Personalized Voting */
+        .recommendation-box {
+            background: rgba(102, 126, 234, 0.1);
+            border-left: 4px solid #667eea;
+            padding: 12px 15px;
+            margin-bottom: 25px;
+            border-radius: 4px;
+            font-size: 0.95rem;
+            display: none; /* Hidden by default until wallet connects */
+            animation: slideInRight 0.5s ease-out;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid rgba(102, 126, 234, 0.2);
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.8);
+            color: var(--text-primary);
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+            transform: translateY(-2px);
+        }
+
+        input::placeholder {
+            color: rgba(108, 117, 125, 0.5);
+        }
+
+        button {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 16px 32px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            font-family: inherit;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 0.5px;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.connect {
+            background: var(--success-gradient);
+            width: 100%;
+            padding: 18px;
+            font-size: 1.1rem;
+            margin-bottom: 0;
+        }
+        
+        button.connect.disconnect-mode {
+            background: var(--danger-gradient);
+        }
+
+        button.connect:hover {
+            box-shadow: 0 10px 40px rgba(79, 172, 254, 0.4);
+        }
+
+        .output {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            font-family: 'Inter', sans-serif;
+            word-break: break-all;
+            border: 2px solid rgba(102, 126, 234, 0.1);
+            color: var(--text-primary);
+            line-height: 1.8;
+            font-size: 0.9rem;
+        }
+
+        .output strong {
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        /* Leaderboard Table Styles */
+        .vote-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .vote-table th {
+            text-align: left;
+            padding: 12px;
+            background: rgba(102, 126, 234, 0.1);
+            color: #667eea;
+            font-weight: 700;
+        }
+        .vote-table td {
+            padding: 12px;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+        .winner-row {
+            background: rgba(40, 167, 69, 0.15) !important;
+            font-weight: bold;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.7;
+                transform: scale(1.1);
+            }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2.5rem;
+            }
+
+            .card {
+                padding: 25px;
+            }
+
+            .wallet-status {
+                flex-direction: column;
+            }
+
+            .status-indicator {
+                width: 100%;
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 0.8s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideOutRight {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(100%);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏏 Cricket DAO</h1>
+            <p>Decentralized Governance for Cricket Awards</p>
+        </div>
+
+        <div class="wallet-section">
+            <button class="connect" onclick="toggleWallet()">
+                <span id="connectText">🔗 Connect MetaMask Wallet</span>
+            </button>
+            <div class="wallet-status" style="margin-top: 20px;">
+                <div class="status-indicator">
+                    <span class="status-dot" id="statusDot"></span>
+                    <div>
+                        <div class="status-text" id="walletStatus">Wallet: Not Connected</div>
+                        <div class="status-address" id="walletAddress"></div>
+                    </div>
+                </div>
+                <div class="status-indicator">
+                    <span class="status-dot counter" style="background-color: #f093fb;"></span>
+                    <div>
+                        <div class="status-text">System Status</div>
+                        <div class="status-address" id="totalAwardsDisplay">Connect wallet to view stats</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="card admin-zone">
+                <div class="card-header">
+                    <div class="card-icon">👮</div>
+                    <h2>Mint Tokens</h2>
+                </div>
+                <div class="form-group">
+                    <label>Recipient Address (Commentator)</label>
+                    <input type="text" id="mintAddress" placeholder="0x...">
+                </div>
+                <div class="form-group">
+                    <label>Amount (Tokens)</label>
+                    <input type="number" id="mintAmount" placeholder="100">
+                </div>
+                <button onclick="mintTokens()" id="mintBtn">✨ Mint Tokens</button>
+            </div>
+
+            <div class="card admin-zone">
+                <div class="card-header">
+                    <div class="card-icon">🏆</div>
+                    <h2>Create Award</h2>
+                </div>
+                <div class="form-group">
+                    <label>Match/Tournament Details</label>
+                    <input type="text" id="awardDetails" placeholder="e.g. World Cup Final 2025">
+                </div>
+                <div class="form-group">
+                    <label>Award Type</label>
+                    <select id="awardType">
+                        <option value="0">Player of the Match</option>
+                        <option value="1">Player of the Tournament</option>
+                    </select>
+                </div>
+                <button onclick="createAward()" id="awardBtn">🎯 Create Award Event</button>
+            </div>
+        </div>
+
+        <div class="card user-zone">
+            <div class="card-header">
+                <div class="card-icon">🗳️</div>
+                <h2>Cast Your Vote</h2>
+            </div>
+            
+            <div id="voteRecommendation" class="recommendation-box">
+                Scanning your voting history...
+            </div>
+
+            <div class="form-group">
+                <label>Award Event ID</label>
+                <input type="number" id="voteAwardId" placeholder="Enter ID...">
+                <div id="voteIdHelper" class="helper-text"></div>
+            </div>
+            <div class="form-group">
+                <label>Candidate Player Address</label>
+                <input type="text" id="candidateAddress" placeholder="0x...">
+            </div>
+            <button onclick="vote()" id="voteBtn">✅ Cast Vote</button>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon">📊</div>
+                <h2>View Award Results</h2>
+            </div>
+            <div class="form-group">
+                <label>Award Event ID</label>
+                <input type="number" id="viewAwardId" placeholder="Enter ID...">
+                <div id="viewIdHelper" class="helper-text"></div>
+            </div>
+            <button onclick="getAwardInfo()" id="viewBtn">🔍 Get Leaderboard</button>
+            <div id="resultOutput" class="output">Results will appear here...</div>
+        </div>
+    </div>
+
+    <script>
+        // *** CONTRACT ADDRESS (Update if you deploy a new one) ***
+        const CONTRACT_ADDRESS = "0xcef03344D4610cd06A090E24331f72B999C400D8";
+
+        // *** ABI (Full Interface) ***
+        const ABI = [
+            { "inputs": [{ "internalType": "address", "name": "spender", "type": "address" }, { "internalType": "uint256", "name": "value", "type": "uint256" }], "name": "approve", "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }], "stateMutability": "nonpayable", "type": "function" },
+            { "inputs": [], "stateMutability": "nonpayable", "type": "constructor" },
+            { "inputs": [{ "internalType": "address", "name": "spender", "type": "address" }, { "internalType": "uint256", "name": "allowance", "type": "uint256" }, { "internalType": "uint256", "name": "needed", "type": "uint256" }], "name": "ERC20InsufficientAllowance", "type": "error" },
+            { "inputs": [{ "internalType": "address", "name": "sender", "type": "address" }, { "internalType": "uint256", "name": "balance", "type": "uint256" }, { "internalType": "uint256", "name": "needed", "type": "uint256" }], "name": "ERC20InsufficientBalance", "type": "error" },
+            { "inputs": [{ "internalType": "address", "name": "approver", "type": "address" }], "name": "ERC20InvalidApprover", "type": "error" },
+            { "inputs": [{ "internalType": "address", "name": "receiver", "type": "address" }], "name": "ERC20InvalidReceiver", "type": "error" },
+            { "inputs": [{ "internalType": "address", "name": "sender", "type": "address" }], "name": "ERC20InvalidSender", "type": "error" },
+            { "inputs": [{ "internalType": "address", "name": "spender", "type": "address" }], "name": "ERC20InvalidSpender", "type": "error" },
+            { "inputs": [{ "internalType": "address", "name": "owner", "type": "address" }], "name": "OwnableInvalidOwner", "type": "error" },
+            { "inputs": [{ "internalType": "address", "name": "account", "type": "address" }], "name": "OwnableUnauthorizedAccount", "type": "error" },
+            { "anonymous": false, "inputs": [{ "indexed": true, "internalType": "address", "name": "owner", "type": "address" }, { "indexed": true, "internalType": "address", "name": "spender", "type": "address" }, { "indexed": false, "internalType": "uint256", "name": "value", "type": "uint256" }], "name": "Approval", "type": "event" },
+            { "anonymous": false, "inputs": [{ "indexed": true, "internalType": "uint256", "name": "awardId", "type": "uint256" }, { "indexed": false, "internalType": "string", "name": "details", "type": "string" }], "name": "AwardCreated", "type": "event" },
+            { "inputs": [{ "internalType": "uint256", "name": "_awardId", "type": "uint256" }], "name": "closeVoting", "outputs": [], "stateMutability": "nonpayable", "type": "function" },
+            { "inputs": [{ "internalType": "string", "name": "_details", "type": "string" }, { "internalType": "enum CricketDAO.AwardType", "name": "_type", "type": "uint8" }], "name": "createAwardEvent", "outputs": [], "stateMutability": "nonpayable", "type": "function" },
+            { "inputs": [{ "internalType": "address", "name": "to", "type": "address" }, { "internalType": "uint256", "name": "amount", "type": "uint256" }], "name": "mintTokens", "outputs": [], "stateMutability": "nonpayable", "type": "function" },
+            { "anonymous": false, "inputs": [{ "indexed": true, "internalType": "address", "name": "previousOwner", "type": "address" }, { "indexed": true, "internalType": "address", "name": "newOwner", "type": "address" }], "name": "OwnershipTransferred", "type": "event" },
+            { "inputs": [], "name": "renounceOwnership", "outputs": [], "stateMutability": "nonpayable", "type": "function" },
+            { "anonymous": false, "inputs": [{ "indexed": true, "internalType": "address", "name": "recipient", "type": "address" }, { "indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256" }], "name": "TokensMinted", "type": "event" },
+            { "inputs": [{ "internalType": "address", "name": "to", "type": "address" }, { "internalType": "uint256", "name": "value", "type": "uint256" }], "name": "transfer", "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }], "stateMutability": "nonpayable", "type": "function" },
+            { "anonymous": false, "inputs": [{ "indexed": true, "internalType": "address", "name": "from", "type": "address" }, { "indexed": true, "internalType": "address", "name": "to", "type": "address" }, { "indexed": false, "internalType": "uint256", "name": "value", "type": "uint256" }], "name": "Transfer", "type": "event" },
+            { "inputs": [{ "internalType": "address", "name": "from", "type": "address" }, { "internalType": "address", "name": "to", "type": "address" }, { "internalType": "uint256", "name": "value", "type": "uint256" }], "name": "transferFrom", "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }], "stateMutability": "nonpayable", "type": "function" },
+            { "inputs": [{ "internalType": "address", "name": "newOwner", "type": "address" }], "name": "transferOwnership", "outputs": [], "stateMutability": "nonpayable", "type": "function" },
+            { "inputs": [{ "internalType": "uint256", "name": "_awardId", "type": "uint256" }, { "internalType": "address", "name": "_candidatePlayer", "type": "address" }], "name": "vote", "outputs": [], "stateMutability": "nonpayable", "type": "function" },
+            { "anonymous": false, "inputs": [{ "indexed": true, "internalType": "address", "name": "voter", "type": "address" }, { "indexed": true, "internalType": "uint256", "name": "awardId", "type": "uint256" }, { "indexed": true, "internalType": "address", "name": "candidate", "type": "address" }, { "indexed": false, "internalType": "uint256", "name": "weight", "type": "uint256" }], "name": "VoteCast", "type": "event" },
+            { "inputs": [{ "internalType": "address", "name": "owner", "type": "address" }, { "internalType": "address", "name": "spender", "type": "address" }], "name": "allowance", "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }], "stateMutability": "view", "type": "function" },
+            { "inputs": [], "name": "awardCounter", "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }], "stateMutability": "view", "type": "function" },
+            { "inputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }], "name": "awardEvents", "outputs": [{ "internalType": "uint256", "name": "id", "type": "uint256" }, { "internalType": "string", "name": "matchDetails", "type": "string" }, { "internalType": "enum CricketDAO.AwardType", "name": "aType", "type": "uint8" }, { "internalType": "bool", "name": "isActive", "type": "bool" }, { "internalType": "address", "name": "currentWinner", "type": "address" }, { "internalType": "uint256", "name": "winningVotes", "type": "uint256" }], "stateMutability": "view", "type": "function" },
+            { "inputs": [{ "internalType": "address", "name": "account", "type": "address" }], "name": "balanceOf", "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }], "stateMutability": "view", "type": "function" },
+            { "inputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }, { "internalType": "address", "name": "", "type": "address" }], "name": "candidateVotes", "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }], "stateMutability": "view", "type": "function" },
+            { "inputs": [], "name": "decimals", "outputs": [{ "internalType": "uint8", "name": "", "type": "uint8" }], "stateMutability": "view", "type": "function" },
+            { "inputs": [{ "internalType": "uint256", "name": "_awardId", "type": "uint256" }], "name": "getAwardDetails", "outputs": [{ "components": [{ "internalType": "uint256", "name": "id", "type": "uint256" }, { "internalType": "string", "name": "matchDetails", "type": "string" }, { "internalType": "enum CricketDAO.AwardType", "name": "aType", "type": "uint8" }, { "internalType": "bool", "name": "isActive", "type": "bool" }, { "internalType": "address", "name": "currentWinner", "type": "address" }, { "internalType": "uint256", "name": "winningVotes", "type": "uint256" }], "internalType": "struct CricketDAO.AwardEvent", "name": "", "type": "tuple" }], "stateMutability": "view", "type": "function" },
+            { "inputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }, { "internalType": "address", "name": "", "type": "address" }], "name": "hasVoted", "outputs": [{ "internalType": "bool", "name": "", "type": "bool" }], "stateMutability": "view", "type": "function" },
+            { "inputs": [], "name": "name", "outputs": [{ "internalType": "string", "name": "", "type": "string" }], "stateMutability": "view", "type": "function" },
+            { "inputs": [], "name": "owner", "outputs": [{ "internalType": "address", "name": "", "type": "address" }], "stateMutability": "view", "type": "function" },
+            { "inputs": [], "name": "symbol", "outputs": [{ "internalType": "string", "name": "", "type": "string" }], "stateMutability": "view", "type": "function" },
+            { "inputs": [], "name": "totalSupply", "outputs": [{ "internalType": "uint256", "name": "", "type": "uint256" }], "stateMutability": "view", "type": "function" }
+        ];
+
+        let provider, signer, contract;
+        let isConnected = false;
+
+        // *** Wallet Toggle Logic ***
+        async function toggleWallet() {
+            if (isConnected) {
+                // Disconnect: Clear everything
+                contract = null;
+                signer = null;
+                provider = null;
+                isConnected = false;
+
+                // Reset UI
+                document.getElementById('walletStatus').innerText = "Wallet: Not Connected";
+                document.getElementById('walletAddress').innerText = "";
+                document.getElementById('statusDot').className = "status-dot";
+                document.getElementById('connectText').innerText = "🔗 Connect MetaMask Wallet";
+                
+                // Reset Button Style
+                const btn = document.querySelector('.connect');
+                btn.classList.remove('disconnect-mode');
+                btn.style.background = 'var(--success-gradient)';
+                
+                // Reset Stats & Recommendations
+                document.getElementById("totalAwardsDisplay").innerText = "Connect wallet to view stats";
+                document.getElementById("totalAwardsDisplay").style.fontWeight = "normal";
+                document.getElementById("voteIdHelper").innerText = "";
+                document.getElementById("viewIdHelper").innerText = "";
+                document.getElementById("resultOutput").innerText = "Results will appear here...";
+                document.getElementById("voteRecommendation").style.display = "none";
+
+                showNotification("Wallet Disconnected", "info");
+
+            } else {
+                // Connect
+                await connectWallet();
+            }
+        }
+
+        async function connectWallet() {
+            const connectBtn = document.querySelector('.connect');
+            const connectText = document.getElementById('connectText');
+            const statusDot = document.getElementById('statusDot');
+            const walletStatus = document.getElementById('walletStatus');
+            const walletAddress = document.getElementById('walletAddress');
+
+            if (window.ethereum) {
+                try {
+                    connectText.innerHTML = '<span class="loading"></span>Connecting...';
+                    connectBtn.disabled = true;
+
+                    provider = new ethers.BrowserProvider(window.ethereum);
+                    signer = await provider.getSigner();
+                    const address = await signer.getAddress();
+                    const shortAddress = `${address.slice(0, 6)}...${address.slice(-4)}`;
+
+                    // UI Updates
+                    isConnected = true;
+                    walletStatus.innerText = "Wallet Connected";
+                    walletAddress.innerText = address;
+                    statusDot.classList.add('connected');
+                    
+                    // Toggle Button to Disconnect Mode
+                    connectText.innerText = '❌ Disconnect Wallet';
+                    connectBtn.classList.add('disconnect-mode');
+                    connectBtn.style.background = 'var(--danger-gradient)';
+                    connectBtn.disabled = false;
+
+                    contract = new ethers.Contract(CONTRACT_ADDRESS, ABI, signer);
+                    
+                    showNotification("Wallet Connected!", "success");
+
+                    // *** Load Personal Stats & Queue ***
+                    await updateDashboardStats(address);
+
+                } catch (error) {
+                    console.error(error);
+                    connectText.innerHTML = '🔗 Connect MetaMask Wallet';
+                    connectBtn.disabled = false;
+                    showNotification("Connection failed.", "error");
+                }
+            } else {
+                showNotification("Please install MetaMask extension!", "error");
+            }
+        }
+
+        // *** PERSONALIZED VOTING QUEUE LOGIC ***
+        async function updateDashboardStats(userAddress) {
+            if (!contract) return;
+            try {
+                // 1. Get Global Count
+                const count = await contract.awardCounter();
+                const countNum = Number(count);
+                
+                const display = document.getElementById("totalAwardsDisplay");
+                display.innerText = countNum + " Events Created";
+                display.style.color = "#1a1a2e";
+                display.style.fontWeight = "bold";
+
+                // Update Helper Text
+                let helperMsg = countNum > 0 ? `(Valid IDs: 1 to ${countNum})` : "(No awards created yet)";
+                document.getElementById("voteIdHelper").innerText = helperMsg;
+                document.getElementById("viewIdHelper").innerText = helperMsg;
+
+                // 2. Personal Vote Scan
+                // We show the "Recommendation Box" now
+                const recBox = document.getElementById("voteRecommendation");
+                const voteInput = document.getElementById("voteAwardId");
+                
+                recBox.style.display = "block";
+                recBox.innerText = "🔍 Scanning your voting history...";
+
+                let nextVoteID = 0;
+                
+                // Loop 1 to Count. Find first ID not voted on.
+                for(let i = 1; i <= countNum; i++) {
+                    const hasVoted = await contract.hasVoted(i, userAddress);
+                    if (!hasVoted) {
+                        nextVoteID = i;
+                        break; 
+                    }
+                }
+
+                // 3. Display Result
+                if (nextVoteID > 0) {
+                    // Found a gap
+                    recBox.innerHTML = `👋 <strong>Action Required:</strong> You haven't voted on <strong>Event #${nextVoteID}</strong> yet.`;
+                    recBox.style.borderLeftColor = "#667eea"; // Blue
+                    recBox.style.background = "rgba(102, 126, 234, 0.1)";
+                    voteInput.value = nextVoteID; // Auto-fill
+                } else {
+                    // No gap found
+                    const nextGlobal = countNum + 1;
+                    recBox.innerHTML = `✅ <strong>All Caught Up!</strong> You have voted on all ${countNum} events.<br><small style="color:#666">Next Global ID will be #${nextGlobal}</small>`;
+                    recBox.style.borderLeftColor = "#28a745"; // Green
+                    recBox.style.background = "rgba(40, 167, 69, 0.1)";
+                    voteInput.value = "";
+                }
+
+            } catch (err) {
+                console.error("Failed to fetch stats", err);
+            }
+        }
+
+        function showNotification(message, type = "info") {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed; top: 20px; right: 20px;
+                background: ${type === 'success' ? 'linear-gradient(135deg, #28a745 0%, #20c997 100%)' : (type === 'error' ? 'linear-gradient(135deg, #dc3545 0%, #c82333 100%)' : '#667eea')};
+                color: white; padding: 16px 24px; border-radius: 12px;
+                box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3); z-index: 10000;
+                animation: slideInRight 0.3s ease-out; font-weight: 500; max-width: 350px;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            setTimeout(() => {
+                notification.style.animation = 'slideOutRight 0.3s ease-out';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+
+        async function mintTokens() {
+            if (!contract) { showNotification("Connect wallet first!", "error"); return; }
+            const to = document.getElementById("mintAddress").value;
+            const amount = document.getElementById("mintAmount").value;
+            const btn = document.getElementById("mintBtn");
+            const walletStatus = document.getElementById("walletStatus");
+
+            if (!to || !ethers.isAddress(to)) { showNotification("Invalid address.", "error"); return; }
+            if (!amount) { showNotification("Enter amount.", "error"); return; }
+
+            try {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<span class="loading"></span>Minting...';
+                btn.disabled = true;
+                walletStatus.innerText = "Minting...";
+
+                const formattedAmount = ethers.parseUnits(amount, 18);
+                const tx = await contract.mintTokens(to, formattedAmount);
+                await tx.wait();
+                
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                walletStatus.innerText = "Mint Successful!";
+                setTimeout(() => { walletStatus.innerText = "Wallet Connected"; }, 3000);
+                
+                showNotification("Tokens Minted Successfully!", "success");
+                document.getElementById("mintAddress").value = "";
+                document.getElementById("mintAmount").value = "";
+            } catch (err) {
+                console.error(err);
+                btn.innerHTML = "✨ Mint Tokens";
+                btn.disabled = false;
+                walletStatus.innerText = "Wallet Connected";
+                showNotification("Error: " + (err.reason || err.message), "error");
+            }
+        }
+
+        async function createAward() {
+            if (!contract) { showNotification("Connect wallet first!", "error"); return; }
+            const details = document.getElementById("awardDetails").value;
+            const type = document.getElementById("awardType").value;
+            const btn = document.getElementById("awardBtn");
+            const walletStatus = document.getElementById("walletStatus");
+
+            if (!details) { showNotification("Enter details.", "error"); return; }
+
+            try {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<span class="loading"></span>Creating...';
+                btn.disabled = true;
+                walletStatus.innerText = "Creating Award...";
+
+                const tx = await contract.createAwardEvent(details, type);
+                await tx.wait();
+                
+                // Refresh stats to show next ID
+                const address = await signer.getAddress();
+                await updateDashboardStats(address);
+
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                walletStatus.innerText = "Award Created!";
+                setTimeout(() => { walletStatus.innerText = "Wallet Connected"; }, 3000);
+
+                showNotification("Award Event Created!", "success");
+                document.getElementById("awardDetails").value = "";
+            } catch (err) {
+                console.error(err);
+                btn.innerHTML = "🎯 Create Award Event";
+                btn.disabled = false;
+                walletStatus.innerText = "Wallet Connected";
+                showNotification("Error: " + (err.reason || err.message), "error");
+            }
+        }
+
+        async function vote() {
+            if (!contract) { showNotification("Connect wallet first!", "error"); return; }
+            const id = document.getElementById("voteAwardId").value;
+            const player = document.getElementById("candidateAddress").value;
+            const btn = document.getElementById("voteBtn");
+            const walletStatus = document.getElementById("walletStatus");
+
+            if (!player || !ethers.isAddress(player)) { showNotification("Invalid address.", "error"); return; }
+            if (!id) { showNotification("Enter Award ID.", "error"); return; }
+
+            try {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<span class="loading"></span>Voting...';
+                btn.disabled = true;
+                walletStatus.innerText = "Casting Vote...";
+
+                const tx = await contract.vote(id, player);
+                await tx.wait();
+                
+                // Refresh to find NEXT vote in queue
+                const address = await signer.getAddress();
+                await updateDashboardStats(address);
+
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                walletStatus.innerText = "Vote Cast!";
+                setTimeout(() => { walletStatus.innerText = "Wallet Connected"; }, 3000);
+
+                showNotification("Vote Cast Successfully!", "success");
+                document.getElementById("voteAwardId").value = "";
+                document.getElementById("candidateAddress").value = "";
+            } catch (err) {
+                console.error(err);
+                btn.innerHTML = "✅ Cast Vote";
+                btn.disabled = false;
+                walletStatus.innerText = "Wallet Connected";
+                showNotification("Error: " + (err.reason || err.message), "error");
+            }
+        }
+
+        // *** LEADERBOARD LOGIC ***
+        async function getAwardInfo() {
+            if (!contract) { showNotification("Connect wallet first!", "error"); return; }
+            const id = document.getElementById("viewAwardId").value;
+            const outputDiv = document.getElementById("resultOutput");
+            const btn = document.getElementById("viewBtn");
+
+            if (!id) { showNotification("Enter Award ID.", "error"); return; }
+
+            try {
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '<span class="loading"></span>Scanning...';
+                btn.disabled = true;
+                outputDiv.innerHTML = "Fetching metadata...";
+
+                const data = await contract.getAwardDetails(id);
+
+                outputDiv.innerHTML = "Calculating votes...";
+                const filter = contract.filters.VoteCast(null, id);
+                const logs = await contract.queryFilter(filter);
+
+                const tally = {};
+                logs.forEach(log => {
+                    const candidate = log.args[2]; 
+                    const weight = log.args[3];
+                    if (!tally[candidate]) tally[candidate] = BigInt(0);
+                    tally[candidate] += weight;
+                });
+
+                const leaderboard = Object.keys(tally).map(addr => ({
+                    address: addr,
+                    votes: tally[addr]
+                }));
+
+                leaderboard.sort((a, b) => {
+                    if (b.votes > a.votes) return 1;
+                    if (b.votes < a.votes) return -1;
+                    return 0;
+                });
+
+                let leaderboardHTML = "";
+                if (leaderboard.length === 0) {
+                    leaderboardHTML = "<p><i>No votes cast yet.</i></p>";
+                } else {
+                    leaderboardHTML = `
+                        <table class="vote-table">
+                            <tr>
+                                <th>Rank</th>
+                                <th>Candidate Address</th>
+                                <th style="text-align:right;">Votes</th>
+                            </tr>
+                    `;
+                    
+                    leaderboard.forEach((entry, index) => {
+                        const isWinner = entry.address === data.currentWinner;
+                        const rankEmoji = index === 0 ? "🏆" : (index === 1 ? "🥈" : (index === 2 ? "🥉" : `#${index + 1}`));
+                        const rowClass = isWinner ? "winner-row" : "";
+                        const shortAddr = `${entry.address.substring(0,6)}...${entry.address.substring(38)}`;
+                        const formattedVotes = parseFloat(ethers.formatUnits(entry.votes, 18)).toLocaleString();
+
+                        leaderboardHTML += `
+                            <tr class="${rowClass}">
+                                <td>${rankEmoji}</td>
+                                <td>
+                                    <a href="https://etherscan.io/address/${entry.address}" target="_blank" style="color: #667eea; text-decoration: none;">
+                                        ${shortAddr}
+                                    </a>
+                                </td>
+                                <td style="text-align:right;">${formattedVotes}</td>
+                            </tr>
+                        `;
+                    });
+                    leaderboardHTML += `</table>`;
+                }
+
+                const typeName = data.aType == 0 ? "Player of the Match" : "Player of the Tournament";
+                const status = data.isActive ? "🟢 Active" : "🔴 Closed";
+
+                outputDiv.innerHTML = `
+                    <div style="margin-bottom: 15px; padding-bottom:15px; border-bottom: 1px dashed #ccc;">
+                        <strong>Event:</strong> ${data.matchDetails}<br>
+                        <strong>Type:</strong> ${typeName} | <strong>Status:</strong> ${status}
+                    </div>
+                    <div>
+                        <strong>🏆 Leaderboard:</strong>
+                        ${leaderboardHTML}
+                    </div>
+                `;
+                
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            } catch (err) {
+                console.error(err);
+                outputDiv.innerHTML = `<span style="color: #dc3545;">Error: ${err.reason || err.message}</span>`;
+                btn.innerHTML = "🔍 Get Leaderboard";
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
